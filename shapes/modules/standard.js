@@ -1,4 +1,4 @@
-function keyInDict(dict, value) {
+export function keyInDict(dict, value) {
 	for (let key in dict) {
 		if (key == value) {
 			return true
@@ -7,7 +7,7 @@ function keyInDict(dict, value) {
 	return false;
 }
 
-function valueInDict(dict, value) {
+export function valueInDict(dict, value) {
 	for (let key in dict) {
 		if (dict[key].isArray) {
 			if (dict[key].includes(value)) {
@@ -20,7 +20,7 @@ function valueInDict(dict, value) {
 	return false;
 }
 
-function pointBounds(pointList) {
+export function pointBounds(pointList) {
 	let minx = Infinity, miny = Infinity, maxx = -Infinity, maxy = -Infinity;
 	for (let i = 0; i < pointList.length; i++) {
 		minx = min(pointList[i].x, minx);
