@@ -1,3 +1,4 @@
+
 export class lineClass {
 	constructor(point, directionVector) {
 		this.type = "line";
