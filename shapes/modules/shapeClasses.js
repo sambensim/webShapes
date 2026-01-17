@@ -1,5 +1,5 @@
 
-export class lineClass {
+export class Line {
 	constructor(point, directionVector) {
 		this.type = "line";
 		this.point = point;
@@ -9,6 +9,10 @@ export class lineClass {
 
 	static lineFromPoints(vertexA, vertexB) {
 		return new segment(vertexA, vertexB).extend()
+	}
+
+	getDirectionVector() {
+		return this.directionVector
 	}
 
 	getSlope() {
@@ -29,6 +33,10 @@ export class lineClass {
 		// return (y - this.point.y) / this.getSlope() + this.point.x;
 	}
 
+	getPoint() {
+		return this.point;
+	}
+
 	shift(xChange, yChange) {
 		this.point.x += xChange;
 		this.point.y += yChange;
@@ -36,7 +44,7 @@ export class lineClass {
 
 	rotate(radians) {
 		let prevx = this.directionVector.x;
-		return new lineClass(this.point, createVector(
+		return new Line(this.point, createVector(
 			cos(radians) * this.directionVector.x - sin(radians) * this.directionVector.y,
 			sin(radians) * prevx + cos(radians) * this.directionVector.y
 			)
@@ -61,7 +69,7 @@ export class lineClass {
 	}
 }
 
-export class segment {
+export class Segment {
 	constructor (pointA, pointB) {
 		this.type = "segment";
 		this.verteces = [pointA, pointB];
@@ -84,17 +92,21 @@ export class segment {
 	}
 
 	YatX(x) {
-		if (x < this.getXLow || x > this.getXHigh()) {
+		if (x < this.getXLow() || x > this.getXHigh()) {
 			return NaN;
 		}
-		return this.directionVector.x * (x - this.point.x) / this.directionVector.y + this.point.y;
+		return this.getDirectionVector().x * (x - this.getMidpoint().x) / this.getDirectionVector().y + this.getMidpoint().y;
 	}
 
 	XatY(y) {
-		if (y < this.getYLow || y > this.getYHigh()) {
+		if (y < this.getYLow() || y > this.getYHigh()) {
 			return NaN;
 		}
 		return this.directionVector.y * (y - this.point.y) / this.directionVector.x + this.point.x;
+	}
+
+	getPoint() {
+		return this.getMidpoint()
 	}
 
 	getDirectionVector() {
@@ -128,7 +140,7 @@ export class segment {
 	}
 
 	extend() {
-		return new lineClass(this.verteces[0], this.getDirectionVector());
+		return new Line(this.verteces[0], this.getDirectionVector());
 	}
 
 	draw() {
@@ -141,28 +153,49 @@ export class segment {
 		this.verteces[1].x += xChange;
 		this.verteces[1].y += yChange;
 	}
+
+	pointOfIntersection(other) { //TODO - test
+		let AC = p5.Vector.sub(this.getMidpoint(), other.getPoint())
+		let left = p5.Vector.cross(AC, this.getDirectionVector());
+		let right = p5.Vector.cross(other.getDirectionVector(), this.getDirectionVector());
+		let t = left.z / right.z
+		let out = createVector(other.getPoint().x + other.getDirectionVector().x * t, other.getPoint().y + other.getDirectionVector().y * t);
+		if (isNaN(this.YatX(out.x)) || isNaN(other.YatX(out.x))) {
+			return NaN
+		}
+		return out
+	}
+
 }
 
-export class polygon {
+export class Polygon {
 	constructor (vertexList) { //TODO - how I can rearrange points to form a non-intersecting polygon if they intersect?
 		this.type = "polygon";
 		this.verteces = vertexList;
 		this.edges = undefined;
 		this.area = undefined;
 		this.center = undefined;
+		this.triangulation = undefined;
 	}
 
-	getEdges() {
-		if (this.edges == undefined) {
-			this.edges = [];
-			this.verteces.forEach((vertex, index) => {
-				this.edges.push(new segment(
-					vertex,
-					this.verteces[(index + 1) % this.verteces.length]
-				));
-			});
+	static createRegular(sides, sideLength = 1) {
+		if (sides <= 2 || sideLength <= 0) {
+			return null
 		}
-		return this.edges;
+		let pos = createVector(0, 0)
+		let movement = createVector(sideLength, 0)
+		let verteces = []
+		let angle = (sides - 1) * 2 * PI
+		while (verteces.length < sides) {
+			verteces.push(pos.copy())
+			pos.add(movement)
+			movement.rotate((angle / sides))
+		}
+		return new Polygon(verteces)
+	}
+
+	static createConvex(verteces) {
+
 	}
 
 	static edgesToPolygon(edgeList) {
@@ -222,12 +255,66 @@ export class polygon {
 		return new polygon(parts[0].getVerteces());
 	}
 
+	getTriangulation() { //ear clipping method
+		if (this.triangulation == undefined) {
+			let vertecesLeft = [...this.verteces];
+			this.triangulation = [];
+			//There are always ≥2 ears so I can start at 1
+			let vertexIndex = 1;
+			while (vertecesLeft.length > 3) {
+				let angle = 10;
+				while (angle >= PI) {	
+					let v1 = p5.Vector.sub(vertecesLeft[vertexIndex], (vertecesLeft[vertexIndex - 1]));
+					let v2 = p5.Vector.sub(vertecesLeft[vertexIndex], (vertecesLeft[vertexIndex + 1]));
+					angle = p5.Vector.dot(v1, v2) / (v1.mag() * v2.mag());
+					vertexIndex += 1;
+					// if (vertexIndex == vertecesLeft.length - 1) { //todo - is this needed?
+					// 	break;
+					// }
+				}
+				let points = [vertecesLeft[vertexIndex - 1], vertecesLeft[vertexIndex], vertecesLeft[(vertexIndex + 1) % vertecesLeft.length]]
+				let t = new Triangle(...points);
+				let good = true;
+				for (let i = 0; i < vertecesLeft.length; i++) {
+					let vertex = vertecesLeft[i];
+					if (vertex === points[0] || vertex === points[1] || vertex === points[2]) {
+						continue;
+					} else if (t.containsPoint(vertex)) {
+						good = false;
+						break;
+					}
+				}
+				if (good) {
+					this.triangulation.push(t);
+					vertecesLeft.splice(vertexIndex, 1);
+					vertexIndex = 1;
+				}
+			}
+			this.triangulation.push(new Triangle(...vertecesLeft));
+		}
+		return this.triangulation
+	}
+
+	getEdges() {
+		if (this.edges == undefined) {
+			this.edges = [];
+			this.verteces.forEach((vertex, index) => {
+				this.edges.push(new Segment(
+					vertex,
+					this.verteces[(index + 1) % this.verteces.length]
+				));
+			});
+		}
+		return this.edges;
+	}
+
 	shift(deltaX, deltaY) {
 		for (let i = 0; i < this.verteces.length; i++) {
 			this.verteces[i].x += deltaX;
 			this.verteces[i].y += deltaY;
 		}
 		this.edges = undefined;
+		this.triangulation = undefined;
 	}
 
 	draw() {
@@ -238,21 +325,14 @@ export class polygon {
 		endShape(CLOSE);
 	}
 
-	 //uses the shoelace formula
-	getArea() { //TODO - fix
+	getArea() {
 		if (this.area == undefined) {
-			//sort verteces counterclockwise first
-			let area = 0;
-			for (let i = 0; i < this.verteces.length - 1; i++) {
-				area += this.verteces[i].x * this.verteces[i + 1].y;
-				area -= this.verteces[i].y * this.verteces[i + 1].y;
-			}
-			area += this.verteces[this.verteces.length - 1].x * this.verteces[0].y;
-			area -= this.verteces[this.verteces.length - 1].y * this.verteces[0].y;
-			this.area =  Math.abs(area * 0.5);
+			this.area = 0;
+			this.getTriangulation().forEach((t) => {
+				this.area += t.getArea();
+			});
 		}
 		return this.area;
-
 	}
 
 	getCenter() {
@@ -285,12 +365,18 @@ export class polygon {
 		return false;
 	}
 
-	containsPoint() {
-		//TODO
+	containsPoint(point) {
+		let out = false;
+		this.getTriangulation().forEach((t) => {
+			if (t.containsPoint(point)) {
+				out = true;
+			}
+		});
+		return out;
 	}
 }
 
-export class triangle extends polygon {
+export class Triangle extends Polygon {
 	constructor (pointA, pointB, pointC) {
 		super([pointA, pointB, pointC]);
 		this.circumcenter = undefined;
@@ -338,11 +424,11 @@ export class triangle extends polygon {
 
 	containsPoint(point) { //from sebastian lague's video on this topic
 		let A = this.verteces[0],
-		B = this.verteces[1],
-		C = this.verteces[2],
-		w1 = (A.x * (C.y - A.y) + (point.y - A.y) * (C.x - A.x) - point.x * (C.y - A.y)) / 
+			B = this.verteces[1],
+			C = this.verteces[2],
+			w1 = (A.x * (C.y - A.y) + (point.y - A.y) * (C.x - A.x) - point.x * (C.y - A.y)) / 
 			((B.y - A.y) * (C.x - A.x) - (B.x - A.x) * (C.y - A.y)),
-		w2 = (point.y - A.y - w1 * (B.y - A.y)) /  (C.y - A.y);
+			w2 = (point.y - A.y - w1 * (B.y - A.y)) /  (C.y - A.y);
 		if (w1 >= 0 && w2 >= 0 && w1 + w2 <= 1) {
 			return true;
 		}
