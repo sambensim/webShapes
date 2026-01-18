@@ -194,11 +194,56 @@ export class Polygon {
 		return new Polygon(verteces)
 	}
 
-	static createConvex(verteces) {
-
+	static convexHull(verteces) {
+		if (verteces.length < 3) {
+			return null;
+		}
+		let pointIndex = 0;
+		for (let i = 1; i < verteces.length; i++) {
+			if (verteces[i].x < verteces[pointIndex].x
+				|| (verteces[i].x == verteces[pointIndex].x && verteces[i].y < verteces[pointIndex].y)
+				) {
+				pointIndex = i;
+			}
+		}
+		let lastPoint = verteces[pointIndex];
+		let startIndex = pointIndex;
+		let hullVerteces = [lastPoint];
+		let bestIndex = -1;
+		let attempts = 0;
+		do {
+			let minAngle = 100;
+			bestIndex = -1;
+			let lastDirection = createVector(-1, 0); //special case for first step
+			if (hullVerteces.length > 1) {
+				lastDirection = p5.Vector.sub(lastPoint, hullVerteces[hullVerteces.length - 2]);
+			}
+			for (let i = 0; i < verteces.length; i++) {
+				let candidate = verteces[i];
+				let candidateDirection = p5.Vector.sub(candidate, lastPoint);
+				let angle = atan2(p5.Vector.cross(candidateDirection, lastDirection).z, p5.Vector.dot(candidateDirection, lastDirection))
+				if (angle > 0 && angle < minAngle) {
+					minAngle = angle;
+					bestIndex = i;
+				}
+			}
+			if (bestIndex == -1) {
+				console.error("i made a mistake")
+				return null;
+			}
+			lastPoint = verteces[bestIndex];
+			// print(bestIndex + " / " + verteces.length);
+			hullVerteces.push(lastPoint);
+			attempts += 1;
+			if (attempts > 200) {
+				console.error("i give up")
+				return null;
+			}
+		} while (bestIndex != startIndex);
+		return new Polygon(hullVerteces);
 	}
 
-	static edgesToPolygon(edgeList) {
+	static edgesToPolygon(edgeList) { //TODO - test
 		class compositeEdge {
 			constructor(edge) {
 				this.edges = [edge];
@@ -268,9 +313,6 @@ export class Polygon {
 					let v2 = p5.Vector.sub(vertecesLeft[vertexIndex], (vertecesLeft[vertexIndex + 1]));
 					angle = p5.Vector.dot(v1, v2) / (v1.mag() * v2.mag());
 					vertexIndex += 1;
-					// if (vertexIndex == vertecesLeft.length - 1) { //todo - is this needed?
-					// 	break;
-					// }
 				}
 				let points = [vertecesLeft[vertexIndex - 1], vertecesLeft[vertexIndex], vertecesLeft[(vertexIndex + 1) % vertecesLeft.length]]
 				let t = new Triangle(...points);

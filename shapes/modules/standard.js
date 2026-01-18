@@ -31,22 +31,4 @@ export function pointBounds(pointList) {
 	return [createVector(minx, miny), createVector(maxx, maxy)];
 }
 
-// function midpoint(pointA, pointB) {
-// 	return createVector(
-// 		(pointA.x + pointB.x) / 2,
-// 		(pointA.y + pointB.y) / 2
-// 	);
-// }
-
-// function averagePoint(pointList) {
-// 	let average = createVector(0, 0);
-// 	pointList.forEach((point) => {
-// 		average.x += point.x;
-// 		average.y += point.y;
-// 	});
-// 	average.x /= pointList.length;
-// 	average.y /= pointList.length;
-// 	return average;
-// }
-
 export * from "./standard.js";
