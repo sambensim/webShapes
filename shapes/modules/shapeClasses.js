@@ -226,7 +226,7 @@ export class Polygon {
 				}
 			}
 			if (bestIndex == -1) {
-				console.error("i made a mistake")
+				// console.error("i made a mistake")
 				return null;
 			}
 			lastPoint = verteces[bestIndex];
@@ -234,7 +234,7 @@ export class Polygon {
 			hullVerteces.push(lastPoint);
 			attempts += 1;
 			if (attempts > 200) {
-				console.error("i give up")
+				// console.error("i give up")
 				return null;
 			}
 		} while (bestIndex != startIndex);
