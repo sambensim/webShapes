@@ -23,14 +23,12 @@ export class Line {
 		let xDiff = x - this.point.x;
 		let yChange = xDiff / this.directionVector.x * this.directionVector.y
 		return this.point.y + yChange;
-		// return this.point.y + this.getSlope() * (x - this.point.x);
 	}
 
 	XatY(y) {
 		let yDiff = y - this.point.y;
 		let xChange = yDiff / this.directionVector.y * this.directionVector.x
 		return this.point.x + xChange;
-		// return (y - this.point.y) / this.getSlope() + this.point.x;
 	}
 
 	getPoint() {
@@ -154,7 +152,7 @@ export class Segment {
 		this.verteces[1].y += yChange;
 	}
 
-	pointOfIntersection(other) { //TODO - test
+	pointOfIntersection(other) {
 		let AC = p5.Vector.sub(this.getMidpoint(), other.getPoint())
 		let left = p5.Vector.cross(AC, this.getDirectionVector());
 		let right = p5.Vector.cross(other.getDirectionVector(), this.getDirectionVector());
@@ -169,7 +167,7 @@ export class Segment {
 }
 
 export class Polygon {
-	constructor (vertexList) { //TODO - how I can rearrange points to form a non-intersecting polygon if they intersect?
+	constructor (vertexList) {
 		this.type = "polygon";
 		this.verteces = vertexList;
 		this.edges = undefined;
@@ -241,63 +239,6 @@ export class Polygon {
 			}
 		} while (bestIndex != startIndex);
 		return new Polygon(hullVerteces);
-	}
-
-	static edgesToPolygon(edgeList) { //TODO - test
-		class compositeEdge {
-			constructor(edge) {
-				this.edges = [edge];
-				this.start = edge.verteces[0];
-				this.end = edge.verteces[1];
-			}
-			join(composite) {
-				if (composite.start == this.start) {
-					this.edges = composite.edges.concat(this.edges)
-					this.start = composite.end;
-				} else if (composite.end == this.start) {
-					this.edges = composite.edges.concat(this.edges)
-					this.start = composite.start;
-				} else if (composite.start == this.end) {
-					this.edges = this.edges.concat(composite.edges)
-					this.end = composite.end;
-				} else if (composite.end == this.end) {
-					this.edges = this.edges.concat(composite.edges)
-					this.end = composite.start;
-				} else {
-					return false
-				}
-				return true
-			}
-			getVerteces() {
-				let out = [];
-				this.edges.forEach((edge) => {
-					out.push(edge.verteces[0]);
-				});
-				if (this.start != this.end) {
-					out.push(this.end)
-				}
-				return out;
-			}
-		}
-		let parts = []
-		edgeList.forEach((edge) => {
-			parts.push(new compositeEdge(edge));
-		});
-		while(parts.length > 1) {
-			let added = false;
-			for (let i = 1; i < parts.length; i++) {
-				if (parts[0].join(parts[i])) {
-					parts.splice(i, 1);
-					added = true;
-					break;
-				}
-			}
-			if (!added) {
-				console.error("cannot make polygon from separate edges")
-				return;
-			}
-		}
-		return new polygon(parts[0].getVerteces());
 	}
 
 	getTriangulation() { //ear clipping method
