@@ -415,5 +415,3 @@ export class Triangle extends Polygon {
 		return false;
 	}
 }
-
-export * from "./shapeClasses.js";
