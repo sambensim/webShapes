@@ -2,8 +2,6 @@
 
 import * as Shapes from "./modules/shapeClasses.js"
 
-let pointList = [];
-var polygons = []
 let lines = []
 
 function setup() {

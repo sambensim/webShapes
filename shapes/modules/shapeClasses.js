@@ -226,15 +226,12 @@ export class Polygon {
 				}
 			}
 			if (bestIndex == -1) {
-				// console.error("i made a mistake")
 				return null;
 			}
 			lastPoint = verteces[bestIndex];
-			// print(bestIndex + " / " + verteces.length);
 			hullVerteces.push(lastPoint);
 			attempts += 1;
 			if (attempts > 200) {
-				// console.error("i give up")
 				return null;
 			}
 		} while (bestIndex != startIndex);
